@@ -3,6 +3,7 @@ package database
 import (
 	"fmt"
 	"log"
+	"todo-api/config"
 	"todo-api/models"
 
 	"gorm.io/driver/mysql"
@@ -12,17 +13,24 @@ import (
 var DB *gorm.DB
 
 func Connect() {
-	dsn := "haysooze:password123@tcp(127.0.0.1:3306)/todo_db?charset=utf8mb4&parseTime=True&loc=Local"
+	// Load konfigurasi
+	config.LoadConfig()
+
+	// Bangun DSN dari config
+	cfg := config.AppConfig
+	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
+		cfg.DBUser, cfg.DBPassword, cfg.DBHost, cfg.DBPort, cfg.DBName,
+	)
+
 	var err error
 	DB, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
 	if err != nil {
-		log.Fatal("Gagal konek DB:", err)
+		log.Fatalf("❌ Gagal konek DB: %v", err)
 	}
 
-	// Auto migrate model
-	err = DB.AutoMigrate(&models.Todo{})
-	if err != nil {
-		log.Fatal("Gagal migrasi model:", err)
+	// Auto-migrate
+	if err := DB.AutoMigrate(&models.Todo{}); err != nil {
+		log.Fatalf("❌ Gagal migrasi model: %v", err)
 	}
 
 	fmt.Println("✅ Koneksi ke database berhasil!")
